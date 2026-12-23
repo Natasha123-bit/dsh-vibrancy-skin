@@ -63,7 +63,7 @@ DSH Desktop 的**纯 CSS 注入插件**：没有构建步骤、没有依赖、�
   官方 `/Applications/DeepSeek Harness.app`（bundle `com.deepseek.dsh`）同为 0.2.2-rc.1，
   与 NEXT 共用 `~/.dsh/profiles/desktop`（`dependencies` 是 `link:` 软链）→ 无需重装。
   （2026-12-23：用户告知 NEXT 已更新，实测运行的是 **2.0.29-next**；本插件 v1.7.0 的验收在 2.0.29-next 下进行。）
-  2026-12-23 发布：`main` 已 push 到 GitHub（`4da6f90` 起），npm latest = **dsh-vibrancy-skin@1.7.1**。
+  2026-12-23 发布：`main` 已 push 到 GitHub（`4da6f90` 起），npm latest = **dsh-vibrancy-skin@1.7.1**，GitHub Release **v1.7.1**（Latest，tag → `e592891`）。插件市场（awesome-dsh-plugin）的 version 取自 npm latest 的夜间 probe，下一轮构建自动更新（无法手动 dispatch，需该仓库 admin）。
 - **v1.7.1 是强调块规则适配新内核**：NEXT 2.0.29-next 把 markdown 的 CSS-module 类从 `_markdown_<hash>` 改成 `_<hash>_markdown`（`_51vswG_markdown`），旧选择器 `[class*="_markdown_"]` 失配 → 强调块回落实色（「颜色变深」）且滑块无效；改为 `[class*="_markdown"]`（新旧都匹配）。静态侧 288/288 + 83 ✓/0 ✗；窗口观感待用户 `Cmd+R` 确认。
 - **v1.7.0 是强调块（行内代码）可调 / 自适应**：默认自动档 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`
   （wallpaper 需 `bgMode==="wallpaper" && bgUrl!==null`，否则按 tint 55/30 分 solid/balanced/frost），

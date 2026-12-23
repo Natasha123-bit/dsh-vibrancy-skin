@@ -75,6 +75,7 @@ docs/DEVELOPMENT.md §5 的 30 个 `[ ]` 已全部改为 `[x]`。
 - **同步**：`smoke-test.mjs` +1 条断言（选择器不绑定旧哈希布局）→ **288 ✓ / 0 ✗**；`verify.sh` 改 grep 并 +1 项反向断言 → **83 ✓ / 0 ✗**（§8 期望 1.7.1）；`package.json` 1.7.1；文档(README/DEVELOPMENT/AGENTS)同步。
 - **未改**：状态机、设置页 UI、其它材质规则。
 - **发布**：`git push origin main`（`d25e438..4da6f90`）；npm `dsh-vibrancy-skin@1.7.1` 已成 latest（shasum `48ab530e…`，6 文件 32.3 kB；用户要求 push + 更新 npm；重新网页登录 + 2FA）。
+- **GitHub Release**：`v1.7.1`（tag `v1.7.1` → main `e592891`，`gh release create --target main`，2026-12-23T13:05:34Z，Latest；notes 覆盖 v1.7.0 + v1.7.1）。插件市场 awesome-dsh-plugin 的 `version` 取自 npm `dist-tags.latest` 的夜间 probe，下一轮构建自动显示 1.7.1；市场条目 yml 无版本字段；`gh workflow run build-site.yml -R awesome-dsh-plugin/awesome-dsh-plugin -f target_repo=Natasha123-bit/dsh-vibrancy-skin` → **403（需该仓库 admin）**，无法手动提前触发。
 
 ## v1.7.0 delta (inline-code emphasis chip: auto tiers + manual opacity / colour)
 
