@@ -425,7 +425,7 @@ console.log("H. the section renders a native-shaped, localized tree");
 
   check("root uses the native settings shell class", classNameOf(tree) === "dshDesktopSettings");
   check("has a page header", !!byClass(tree, "dshDesktopSettingsHeader"));
-  check("6 groups (appearance / background / sidebar / strength / frost / fine-tuning)", nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsGroup").length === 6);
+  check("7 groups (appearance / background / sidebar / strength / frost / fine-tuning / advanced emphasis chip)", nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsGroup").length === 7);
   check("native switch row", !!byClass(tree, "dshDesktopSettingsToggleRow"));
   const toggles = nodes.filter(
     (n) => classNameOf(n) === "dshDesktopSettingsToggle" && n.type === "button",
@@ -434,8 +434,8 @@ console.log("H. the section renders a native-shaped, localized tree");
   check('switch is a role=switch button', toggle?.type === "button" && toggle?.props?.role === "switch");
   check("switch reflects enabled state", toggle?.props?.["aria-checked"] === true);
   check(
-    "3 switches: master + sidebar panels + deep glass",
-    toggles.length === 3,
+    "4 switches: master + sidebar panels + deep glass + inline-code auto",
+    toggles.length === 4,
     `${toggles.length} switch(es)`,
   );
   check(
@@ -443,6 +443,10 @@ console.log("H. the section renders a native-shaped, localized tree");
     toggles[1]?.props?.["aria-checked"] === true && toggles[2]?.props?.["aria-checked"] === false,
   );
   check("sidebar switches are enabled while the skin is on", toggles[1]?.props?.disabled === false);
+  check(
+    "the inline-code auto switch defaults on and lives inside the collapsed advanced drawer",
+    toggles[3]?.props?.["aria-checked"] === true && toggles[3]?.props?.disabled === false,
+  );
   check("has a native segmented list", !!byClass(tree, "dshDesktopSettingsList"));
   /* v1.5.0 added a second radiogroup (background desktop/wallpaper) that also
      uses .dshDesktopSettingsList, so pick the strength group by its label id. */
@@ -696,11 +700,12 @@ console.log("J. every stylesheet touches material properties only");
     codeRule ? declaredProps([codeRule]).join(", ") : "",
   );
   check(
-    "inline-code chip blends the upstream token 45% into transparent",
+    "inline-code chip blends through the plugin's two custom properties (45% fallback)",
     !!codeRule &&
-      /background-color:\s*color-mix\(in srgb,\s*var\(--dsw-alias-markdown-inline-code,\s*#808080\)\s*45%,\s*transparent\)/.test(
+      /background-color:\s*color-mix\(\s*in srgb,\s*var\(--dsh-vib-inline-code-color,\s*var\(--dsw-alias-markdown-inline-code,\s*#808080\)\)\s*var\(--dsh-vib-inline-code-opacity,\s*45%\),\s*transparent\s*\)/.test(
         codeRule.body,
       ),
+    codeRule ? codeRule.body : "",
   );
   /* v1.5.2: five upstream surfaces still paint their own opaque fill. Sheet 1
      now re-points them through color-mix; these checks pin the anchors, the
@@ -957,7 +962,7 @@ console.log("L. the sidebar group degrades gracefully without dsh-better-sidebar
     "shows the 'sidebar missing' notice",
     notices.some((n) => n.props.children === dicts.zh.sidebarMissing),
   );
-  check("still renders all 3 switches", nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsToggle").length === 3);
+  check("still renders all 4 switches", nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsToggle").length === 4);
 }
 
 console.log("M. background image: sheet 4, state machine, settings group");
@@ -1175,7 +1180,7 @@ console.log("M. background image: sheet 4, state machine, settings group");
 
     let { nodes } = render(t);
     const groups = nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsGroup");
-    check("bg group: the section now has 6 groups", groups.length === 6, `${groups.length} group(s)`);
+    check("bg group: the section now has 7 groups", groups.length === 7, `${groups.length} group(s)`);
     check(
       "bg group: sits between appearance and sidebar",
       groups[1]?.props?.["aria-labelledby"] === "dsh-vibrancy-bg-title" &&
@@ -1359,12 +1364,13 @@ console.log("N. wallpaper blur (frost): state machine + the sixth settings group
 
     let nodes = render(tChecked);
     const groups = nodes.filter((n) => classNameOf(n) === "dshDesktopSettingsGroup");
-    check("frost group: the section now has 6 groups", groups.length === 6, `${groups.length} group(s)`);
+    check("frost group: the section now has 7 groups", groups.length === 7, `${groups.length} group(s)`);
     check(
       "frost group: sits between strength and fine-tuning",
       groups[3]?.props?.["aria-labelledby"] === "dsh-vibrancy-strength-title" &&
         groups[4]?.props?.["aria-labelledby"] === "dsh-vibrancy-frost-title" &&
-        groups[5]?.props?.["aria-labelledby"] === "dsh-vibrancy-fine-title",
+        groups[5]?.props?.["aria-labelledby"] === "dsh-vibrancy-fine-title" &&
+        groups[6]?.props?.["aria-labelledby"] === "dsh-vibrancy-code-title",
     );
     const frostSection = groups.find((n) => n.props["aria-labelledby"] === "dsh-vibrancy-frost-title");
     const frostNodes = walk(frostSection);
@@ -1437,6 +1443,320 @@ console.log("N. wallpaper blur (frost): state machine + the sixth settings group
       !!enFrost && missingEn.length === 0,
       [...new Set(missingEn)].join(", "),
     );
+  }
+}
+
+console.log("O. inline-code emphasis chip (v1.7.0): auto tiers, manual overrides, advanced drawer");
+{
+  const AUTO_KEY = "dsh-vibrancy-skin:code-auto";
+  const OPACITY_KEY = "dsh-vibrancy-skin:code-opacity";
+  const COLOR_KEY = "dsh-vibrancy-skin:code-color";
+  const OPACITY_VAR = "--dsh-vib-inline-code-opacity";
+  const COLOR_VAR = "--dsh-vib-inline-code-color";
+
+  // (a) fresh profile: automatic mode, 45%, colour follows the theme.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    const s = api.getState();
+    check("code: a fresh profile runs in automatic mode", s.codeAuto === true);
+    check("code: default manual opacity is 45 and colour follows the theme", s.codeOpacity === 45 && s.codeColor === null);
+    check(
+      "code: default tint 40% maps to the balanced tier (45%)",
+      s.codeAutoMode === "balanced" && s.codeEffectiveOpacity === 45,
+      `${s.codeAutoMode} ${s.codeEffectiveOpacity}`,
+    );
+    check("code: body receives the opacity custom property", env.props.get(OPACITY_VAR) === "45%", env.props.get(OPACITY_VAR));
+    check("code: no colour custom property while following the theme", env.props.get(COLOR_VAR) === undefined);
+    check(
+      "code: defaults are not written to localStorage",
+      env.store.get(AUTO_KEY) === undefined && env.store.get(OPACITY_KEY) === undefined && env.store.get(COLOR_KEY) === undefined,
+    );
+    check(
+      "code: the new functions are exposed on window.dshVibrancySkin",
+      ["setCodeAuto", "setCodeOpacity", "setCodeColor", "resetCodeChip"].every((k) => typeof api[k] === "function"),
+    );
+  }
+
+  // (b) the automatic tiers follow the strength preset; wallpaper needs a picture.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    api.setTint("24%");
+    check(
+      "code: frosted preset (24%) → 60%",
+      api.getState().codeAutoMode === "frost" && api.getState().codeEffectiveOpacity === 60 && env.props.get(OPACITY_VAR) === "60%",
+    );
+    api.setTint("62%");
+    check(
+      "code: solid preset (62%) → 30%",
+      api.getState().codeAutoMode === "solid" && api.getState().codeEffectiveOpacity === 30 && env.props.get(OPACITY_VAR) === "30%",
+    );
+    api.setTint("40%");
+    check(
+      "code: balanced preset (40%) → 45%",
+      api.getState().codeAutoMode === "balanced" && env.props.get(OPACITY_VAR) === "45%",
+    );
+    api.setBgMode("wallpaper");
+    check(
+      "code: wallpaper mode without a picture keeps the strength tier",
+      api.getState().codeAutoMode === "balanced" && env.props.get(OPACITY_VAR) === "45%",
+    );
+    env.win.URL = {
+      createObjectURL: () => "blob:code-1",
+      revokeObjectURL() {},
+    };
+    api.setBgImage({ size: 3, type: "image/png" }, "x.png");
+    check(
+      "code: an attached wallpaper raises the tier to 70%",
+      api.getState().codeAutoMode === "wallpaper" && api.getState().codeEffectiveOpacity === 70 && env.props.get(OPACITY_VAR) === "70%",
+    );
+    api.clearBgImage();
+    check(
+      "code: removing the picture drops back to the strength tier",
+      api.getState().codeAutoMode === "balanced" && env.props.get(OPACITY_VAR) === "45%",
+    );
+  }
+
+  // (c) manual opacity: clamping, persistence and leaving automatic mode.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    check(
+      "code: setCodeOpacity('80%') → 80 and leaves automatic mode",
+      api.setCodeOpacity("80%") === 80 &&
+        api.getState().codeAuto === false &&
+        env.store.get(OPACITY_KEY) === "80" &&
+        env.store.get(AUTO_KEY) === "0",
+    );
+    check("code: the manual value reaches the body", env.props.get(OPACITY_VAR) === "80%");
+    check("code: out-of-range values clamp to 100", api.setCodeOpacity(140) === 100 && env.props.get(OPACITY_VAR) === "100%");
+    check("code: negative values clamp to 0", api.setCodeOpacity(-3) === 0 && env.props.get(OPACITY_VAR) === "0%");
+    check("code: setCodeOpacity('abc') is ignored", api.setCodeOpacity("abc") === 0 && api.getState().codeOpacity === 0);
+    api.setTint("62%");
+    check(
+      "code: a manual value wins over the strength tier",
+      api.getState().codeAutoMode === "solid" && api.getState().codeEffectiveOpacity === 0 && env.props.get(OPACITY_VAR) === "0%",
+    );
+    check(
+      "code: returning to automatic mode restores the tier",
+      api.setCodeAuto(true) === true && api.getState().codeAuto === true && env.store.get(AUTO_KEY) === undefined && env.props.get(OPACITY_VAR) === "30%",
+    );
+  }
+
+  // (d) colour: normalisation, invalid input, follow-theme.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    check(
+      "code: setCodeColor('#AbC') normalises to #aabbcc and persists",
+      api.setCodeColor("#AbC") === "#aabbcc" && env.store.get(COLOR_KEY) === "#aabbcc",
+    );
+    check("code: a custom colour reaches the body", env.props.get(COLOR_VAR) === "#aabbcc");
+    check("code: a full hex is accepted", api.setCodeColor("#123456") === "#123456" && env.props.get(COLOR_VAR) === "#123456");
+    check("code: an invalid colour is ignored", api.setCodeColor("red") === "#123456" && api.getState().codeColor === "#123456");
+    check(
+      "code: an empty colour returns to the theme",
+      api.setCodeColor("") === "" &&
+        api.getState().codeColor === null &&
+        env.store.get(COLOR_KEY) === undefined &&
+        env.props.get(COLOR_VAR) === undefined,
+    );
+  }
+
+  // (e) the master switch gates both custom properties without losing values.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    api.setCodeOpacity(70);
+    api.setCodeColor("#ff0000");
+    api.setEnabled(false);
+    check(
+      "code: disabling the skin removes both custom properties",
+      env.props.get(OPACITY_VAR) === undefined && env.props.get(COLOR_VAR) === undefined,
+    );
+    check(
+      "code: the overrides survive while the skin is off",
+      api.getState().codeOpacity === 70 && api.getState().codeColor === "#ff0000" && env.store.get(OPACITY_KEY) === "70",
+    );
+    api.setEnabled(true);
+    check(
+      "code: re-enabling restores both custom properties",
+      env.props.get(OPACITY_VAR) === "70%" && env.props.get(COLOR_VAR) === "#ff0000",
+    );
+  }
+
+  // (f) reset and resetAll.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    api.setCodeOpacity(30);
+    api.setCodeColor("#00ff00");
+    const s = api.resetCodeChip();
+    check(
+      "code: resetCodeChip restores automatic, 45% and the theme colour",
+      s.codeAuto === true && s.codeOpacity === 45 && s.codeColor === null,
+    );
+    check(
+      "code: reset clears the three storage keys",
+      env.store.get(AUTO_KEY) === undefined && env.store.get(OPACITY_KEY) === undefined && env.store.get(COLOR_KEY) === undefined,
+    );
+    check(
+      "code: reset puts 45% back on the body and drops the colour",
+      env.props.get(OPACITY_VAR) === "45%" && env.props.get(COLOR_VAR) === undefined,
+    );
+    api.setCodeOpacity(10);
+    api.setCodeColor("#000000");
+    api.setTint("62%");
+    api.setFrost(50);
+    api.resetAll();
+    check(
+      "code: resetAll also resets the chip",
+      api.getState().codeAuto === true &&
+        api.getState().codeColor === null &&
+        api.getState().codeOpacity === 45 &&
+        env.props.get(OPACITY_VAR) === "45%" &&
+        env.props.get(COLOR_VAR) === undefined,
+    );
+  }
+
+  // (g) corrupt stored values fall back instead of leaking into CSS.
+  {
+    const env = makeEnv({ withBody: true });
+    env.store.set(AUTO_KEY, "0");
+    env.store.set(OPACITY_KEY, "abc");
+    env.store.set(COLOR_KEY, "not-a-colour");
+    const exported = env.module();
+    exported.apply(makeCtx({}).ctx);
+    const api = env.win.dshVibrancySkin;
+    const s = api.getState();
+    check("code: a bad stored opacity falls back to 45", s.codeOpacity === 45);
+    check("code: a bad stored colour falls back to the theme", s.codeColor === null);
+    check("code: a stored manual mode still turns automatic off", s.codeAuto === false);
+    check(
+      "code: the 45% fallback reaches the body and no colour is set",
+      env.props.get(OPACITY_VAR) === "45%" && env.props.get(COLOR_VAR) === undefined,
+    );
+  }
+
+  // (h) the settings UI: a collapsed Advanced drawer carrying the chip controls.
+  {
+    const env = makeEnv({ withBody: true });
+    const exported = env.module();
+    const { ctx, calls } = makeCtx({});
+    exported.apply(ctx);
+    const dict = calls.localeRegister[0].dicts.zh;
+    const missing = [];
+    const translate = (key) => {
+      if (!(key in dict)) missing.push(key);
+      return dict[key] ?? key;
+    };
+    const render = (t) => {
+      env.react.beginRender();
+      CURRENT_REACT = env.react;
+      return walk(calls.slotRegister[0].component({ t }));
+    };
+    let nodes = render(translate);
+    const details = nodes.find((n) => n.type === "details");
+    const rootChildren = nodes[0]?.props?.children;
+    check(
+      "code UI: an advanced drawer exists, is collapsed by default and is the last block",
+      !!details &&
+        details.props.className === "dshVibrancyAdvanced" &&
+        !("open" in details.props) &&
+        Array.isArray(rootChildren) &&
+        rootChildren[rootChildren.length - 1] === details,
+    );
+    const summary = details && walk(details).find((n) => n.type === "summary");
+    check("code UI: the summary reads 高级", summary?.props?.children === dict.advancedTitle);
+    const codeGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-code-title",
+    );
+    check("code UI: the emphasis-chip group sits inside the drawer", !!codeGroup && !!details && walk(details).includes(codeGroup));
+    const codeNodes = codeGroup ? walk(codeGroup) : [];
+    const range = codeNodes.find((n) => n.type === "input" && n.props.type === "range");
+    check(
+      "code UI: the slider is 0–100 step 1 and shows the effective 45%",
+      range?.props?.min === "0" && range.props.max === "100" && range.props.step === "1" && range.props.value === "45",
+    );
+    check("code UI: the slider is disabled while automatic", range?.props?.disabled === true);
+    const toggle = codeNodes.find((n) => classNameOf(n) === "dshDesktopSettingsToggle");
+    check("code UI: the automatic switch is on", toggle?.props?.["aria-checked"] === true && toggle?.props?.disabled === false);
+    const color = codeNodes.find((n) => n.type === "input" && n.props.type === "color");
+    check(
+      "code UI: the colour input shows a neutral value while following the theme",
+      color?.props?.value === "#808080" && color?.props?.disabled === false,
+    );
+    const follow = codeNodes.find((n) => n.type === "button" && n.props.children === dict.codeColorFollow);
+    check("code UI: the follow-theme button is disabled while already following", follow?.props?.disabled === true);
+    check(
+      "code UI: the strength group advertises the default tiers",
+      nodes.some((n) => n.props?.children === dict.codeHintDefault),
+    );
+    check("code UI: no missing locale key in zh", missing.length === 0, [...new Set(missing)].join(", "));
+
+    /* Switching automatic off by clicking the real switch enables the slider. */
+    toggle.props.onClick();
+    nodes = render(translate);
+    const offGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-code-title",
+    );
+    const offRange = walk(offGroup).find((n) => n.type === "input" && n.props.type === "range");
+    check(
+      "code UI: turning automatic off enables the slider",
+      env.win.dshVibrancySkin.getState().codeAuto === false && offRange?.props?.disabled === false,
+    );
+
+    /* Dragging the slider writes a manual override. */
+    offRange.props.onChange({ target: { value: "82" } });
+    check(
+      "code UI: dragging the slider sets a manual 82%",
+      env.win.dshVibrancySkin.getState().codeOpacity === 82 && env.props.get(OPACITY_VAR) === "82%",
+    );
+
+    /* Picking a colour and then returning to the theme. */
+    const offNodes = walk(offGroup);
+    const offColor = offNodes.find((n) => n.type === "input" && n.props.type === "color");
+    offColor.props.onChange({ target: { value: "#3366ff" } });
+    check(
+      "code UI: the colour input sets a custom colour",
+      env.win.dshVibrancySkin.getState().codeColor === "#3366ff" && env.props.get(COLOR_VAR) === "#3366ff",
+    );
+    const offFollow = walk(render(translate)).find((n) => n.type === "button" && n.props.children === dict.codeColorFollow);
+    check("code UI: the follow-theme button enables once a colour is chosen", offFollow?.props?.disabled === false);
+    offFollow.props.onClick();
+    check(
+      "code UI: the follow-theme button returns to the theme",
+      env.win.dshVibrancySkin.getState().codeColor === null && env.props.get(COLOR_VAR) === undefined,
+    );
+
+    /* Reset through the UI button. */
+    const afterReset = walk(render(translate)).filter((n) => n.type === "button" && n.props.children === dict.reset);
+    const codeReset = afterReset[afterReset.length - 1];
+    codeReset.props.onClick();
+    check(
+      "code UI: the reset button brings automatic mode back",
+      env.win.dshVibrancySkin.getState().codeAuto === true && env.props.get(OPACITY_VAR) === "45%",
+    );
+
+    const missingEn = [];
+    render((key) => {
+      if (!(key in calls.localeRegister[0].dicts.en)) missingEn.push(key);
+      return calls.localeRegister[0].dicts.en[key] ?? key;
+    });
+    check("code UI: renders in en without a missing key", missingEn.length === 0, [...new Set(missingEn)].join(", "));
   }
 }
 

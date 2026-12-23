@@ -9,6 +9,8 @@ v1.5.0 起还可以上传一张本地图片当玻璃底图（「透到壁纸」/
 v1.5.2 起把气泡、输入框、文件块与 cost-meter 的卡片/控件也改成同族半透明（§1.4）；
 v1.6.0 起同时适配官方 DeepSeek Harness 客户端（共用同一个 `~/.dsh` profile，无需重装），原因与取证见 §1.0.2；
 v1.6.1 起设置页在官方客户端也恢复原生外观（自带同源 fallback 样式层，见 §1.0.3）。
+v1.7.0 起行内代码强调块的不透明度与颜色可调：默认按背景模式自动取固定档位（实心 30 / 均衡 45 / 磨砂 60 / 透到壁纸 70），
+手动覆盖收在设置页底部「高级」抽屉里（§1.3）。
 **只改材质，不改布局**：前三张样式表只触碰 `background` 与自定义属性；第四张（背景图）
 只画一个 `body::before` 装饰层（`position` / `inset` / `z-index` / `filter` / `background-*`，
 `pointer-events:none`），不参与布局，不碰任何 grid / 尺寸 / 圆角 / 内边距 / 溢出。
@@ -397,13 +399,13 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
 性能：整窗只有**一个** fixed 装饰层；模糊的是 2048 px 的 WebP（一般 < 1 MB），
 不是每帧采样。CPU/GPU 开销远低于 backdrop-filter 方案。
 
-### 行内代码块（v1.5.1）：把实心色改成半透明
+### 行内代码块（v1.5.1 → v1.7.0）：从固定 45% 到可调 / 自适应
 
 聊天里的行内代码（`` `foo` ``）原本是一块实心底色：上游规则是
 `._markdown_… :not(pre) > code { background-color: var(--dsw-alias-markdown-inline-code) }`，
 而这个 token 是**实色**（浅色 `neutral-50` / 深色 `neutral-800`），所以在浅色壁纸上像贴了一块胶带。
 
-v1.5.1 在门控作用域内把它改成 45% 不透明（颜色仍跟主题走）：
+v1.5.1 在门控作用域内把它改成 45% 不透明（颜色仍跟主题走，历史实现）：
 
 ```css
 html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown_"] :not(pre) > code {
@@ -411,6 +413,35 @@ html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown_
 }
 ```
 
+v1.7.0 把 45% 与颜色都换成插件自定义属性（属性写在 `<body>` 上，由 `applyCodeInline()` 维护）：
+
+```css
+html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown_"] :not(pre) > code {
+  background-color: color-mix(
+    in srgb,
+    var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))
+      var(--dsh-vib-inline-code-opacity, 45%),
+    transparent
+  );
+}
+```
+
+- **默认自动（B）**：`codeAuto = true`。`CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`，
+  `codeAutoMode()` 判定：`bgMode === "wallpaper" && bgUrl !== null` → wallpaper；否则看强度 `tint`：
+  ≥55% solid、≥30% balanced、否则 frost。有效不透明度 = `effectiveCodeOpacity(state)`，写进
+  `--dsh-vib-inline-code-opacity`。背景越透、窗后越花，强调块就需要越实才读得清。
+- **手动（A）**：设置页底部「高级」抽屉 → 强调块组：滑杆 0–100（`setCodeOpacity` 会把 `codeAuto` 置 false 并写
+  `dsh-vibrancy-skin:code-opacity`）；`<input type="color">` 写 `dsh-vibrancy-skin:code-color`（`#rrggbb`）；
+  「跟随主题」= `setCodeColor(null)`，删 key；`resetCodeChip()` 把三者一次恢复（auto、45%、主题色）。
+  `dsh-vibrancy-skin:code-auto` 仅在手动态关闭时存 `"0"`。
+- **为什么不给三种材质各写一套颜色**：只有不透明度随背景模式变；颜色默认仍是上游 token（深浅主题自动切换），
+  手动色也只是改 `background-color` 的混合基色，文字颜色与边框不动，保持主题对比度。
+- **为什么主页面只显示自动档位、自定义收进抽屉**：用户拍板「默认只显示 B 套固定档位自适应，二级菜单【高级】里才是 A 的详细菜单」；
+  抽屉是原生 `<details>`，用内联样式，靠宿主 `dshDesktopSettings*` 类排版——**没有**新增只存在于 `SETTINGS_CSS` 的类
+  （NEXT 不注入那张 fallback 表）。
+- 关总开关时 `applyCodeInline()` 把两个属性都 `removeProperty`（回退到 45% 主题色 = 上游样式），不残留。
+- `getState()` 多返回 `codeAuto / codeOpacity / codeColor / codeAutoMode / codeEffectiveOpacity`；
+  `window.dshVibrancySkin` 多 `setCodeAuto / setCodeOpacity / setCodeColor / resetCodeChip`；`resetAll()` 也重置它。
 - 不写死颜色：换主题时 `--dsw-alias-markdown-inline-code` 变，`color-mix` 跟着变。
 - 保留上游的细边框，块仍有边界；`padding` / `border-radius` 一律不碰（只改材质）。
 - **围栏代码块（```）不动**：大块代码需要稳定底色保证可读性。
@@ -734,6 +765,15 @@ v1.5.2 / v1.6.0 / v1.6.1 的历史遗留项（浅色主题、开关回退、壁�
 - [x] `node smoke-test.mjs` → **230/230**；`bash verify.sh` → **69 ✓ / 0 ✗**（§8 期望版本 1.6.1）
 - [x] 在官方客户端 `Cmd+R` 后打开「设置 → 磨砂玻璃」确认：标题层级正常、两个开关是可点的开关、
       滑杆与重置可用、无顶部裁切（2026-11-07 用户确认）
+
+**强调块可调（v1.7.0，2026-12-23）**
+
+- [x] `node smoke-test.mjs` → **284/284**；`bash verify.sh` → **82 ✓ / 0 ✗**（§8 期望版本 1.7.0）
+- [x] 默认自动档：40% → balanced 45%；24% → frost 60%；62% → solid 30%；wallpaper 且已挂图 → 70%；
+      仅选 wallpaper 但没图仍按强度档位
+- [x] 手动不透明度/颜色：规范化、越界夹取、坏值回退、持久化、总开关摘除与恢复、reset/resetAll
+- [x] 设置页底部「高级」抽屉默认收起，内含自动开关 / 滑杆 / 颜色 / 跟随主题 / 恢复默认；
+      运行中 NEXT 2.0.29-next 的窗口观感待用户 `Cmd+R` 后目视确认（2026-12-23）
 
 **还没被明确看过的（都不影响已达成效果）**
 

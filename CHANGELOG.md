@@ -20,12 +20,32 @@
 | **v1.5.1** | ✓ | 磨砂度 + 行内代码半透明 |
 | **v1.5.2** | ✓ | 五处表面半透明 |
 | **v1.6.0** | ✓ | 详情（官方客户端适配：门控放宽） |
-| **v1.6.1** | ✓ | 当前 HEAD（官方客户端设置页：自带 settings fallback） |
+| **v1.6.1** | ✓ | 详情（官方客户端设置页：自带 settings fallback） |
+| **v1.7.0** | ✓ | 当前 HEAD（强调块可调：自动档位自适应 + 高级抽屉） |
 
 **不按文档"重建" v1.3.0 / v1.3.1**：重建物与当时实际运行的代码不是同一个东西，写进历史会污染「能回滚」的语义。
 它们是本仓库建立之前就存在的缺口，不是迁移造成的；迁移唯一新增的好处是 **v1.2.0 之后的每一版都会真正留痕**。
 
 ---
+
+## 2026-12-23 — v1.7.0：强调块（行内代码）可调 / 按背景模式自适应
+
+- **触发**：用户反馈「强调块颜色变深了，可否给这个也做一个自定义的滑块来调整强调块的颜色和透明度？或者做成根据背景模式自适应（实心、磨砂、透到桌面/壁纸）」。
+  拍板 **A+B**：默认只显示 B 套固定档位自适应，设置页【磨砂玻璃】底部加二级菜单【高级】展开 A 的详细菜单；
+  后续高级菜单还会收纳新功能。
+- **改动**：`client.js` 2155 → **2480 行**。行内代码 `color-mix` 改为
+  `var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))` ×
+  `var(--dsh-vib-inline-code-opacity, 45%)`，两个 `<body>` 属性由 `applyCodeInline()` 维护。
+  新增 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`、`codeAutoMode()`、
+  `effectiveCodeOpacity()`、`normalizeCodeOpacity()`、`normalizeCodeColor()`；state / localStorage 增
+  `dsh-vibrancy-skin:code-auto` / `:code-opacity` / `:code-color`（默认 `true / 45 / null`）；API 增
+  `setCodeAuto / setCodeOpacity / setCodeColor / resetCodeChip`，`getState()` 增 5 个字段，`resetAll()` 一并重置。
+  设置页末尾新增默认收起的「高级」抽屉（原生 `<details>`，内联样式，只复用宿主 `dshDesktopSettings*` 类）：
+  自动开关 / 0–100 滑杆 / 颜色选择 / 跟随主题 / 恢复默认；强度组加一行自动档位说明；zh / en 各加约 20 个 key。
+- **验收**：`node smoke-test.mjs` **284 ✓ / 0 ✗**（新增段 O）；`bash verify.sh` **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
+  `client.js` md5 **`a6af81e56cd93b5ce387087d99d82616`**（2480 行），与活体软链一致；
+  窗口实际观感待用户 `Cmd+R` 后确认（2026-12-23）。
+- **未改**：其它材质表、门控、第三方插件；无 `backdrop-filter`、无 `peerDependencies`；未 push。
 
 ## 2026-11-07 — 市场收录准备（awesome-dsh-plugin / category: theme）
 

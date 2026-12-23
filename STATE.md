@@ -8,7 +8,9 @@ and **2026-10-28 03:5x** as **v1.4.0** (DSH NEXT 2.0.20-next / dsh 0.2.1-rc.3 po
 (frost dial + translucent inline code), then **v1.5.2** (translucent bubble / composer / file card / cost-meter
 surfaces), and **2026-11-07** as **v1.6.0** (official DeepSeek Harness client 0.2.2-rc.1: gate widened from
 material=transparent to darwin-minus-off), and the same day as **v1.6.1** (settings chrome fallback:
-the official client dropped the `dshDesktopSettings*` stylesheet).
+the official client dropped the `dshDesktopSettings*` stylesheet), and **2026-12-23** as **v1.7.0**
+(inline-code emphasis chip: automatic opacity tiers by background mode + manual opacity / colour in
+the "高级" drawer).
 **Source of truth:** this directory. `~/.dsh/profiles/desktop/node_modules/dsh-vibrancy-skin`
 is a **symlink to this directory**, so an edit here is already the installed copy — there is no
 copy step and no second place to keep in sync.
@@ -56,6 +58,41 @@ re-pointed at the new path (old directory kept as a symlink to it). No plugin co
 移除图片正常、磨砂度滑杆与置灰分支正常、行内代码与五处半透明表面正常、开关回退与深层玻璃即时生效、
 `Cmd+B` 与 resize handle、发送按钮/补全弹层/右键菜单保持不透明、拖拽分栏与标签切换正常。
 docs/DEVELOPMENT.md §5 的 30 个 `[ ]` 已全部改为 `[x]`。
+
+## v1.7.0 delta (inline-code emphasis chip: auto tiers + manual opacity / colour)
+
+**需求（用户 2026-12-23，原文）**：「dsh现在已经更新了内核，dsh next版本也更新很久了。我发现截图里的强调块颜色变深了，可否给这个也做一个自定义的滑块来调整强调块的颜色和透明度？或者做成根据背景模式自适应（实心、磨砂、透到桌面/壁纸）」。
+用户拍板：**A+B 组合**——「默认只显示B套固定档位自适应，然后在设置页【磨砂玻璃】页做个二级菜单：【高级】——展开后是A的详细菜单」；
+后续高级菜单还会收纳新功能或把现有部分滑块移进去。
+
+**背景：** 当前运行 NEXT 2.0.29-next。上游 `--dsw-alias-markdown-inline-code` 是实色 token：
+浅色 = `neutral-50` #fafafa、深色 = `neutral-800` #292929（strings 自 `/Applications/DSH NEXT.app/.../app.asar`）。
+v1.5.1 的固定 45% 混合不再合适，改成可调。
+
+**改动：** `client.js` 2155 → **2480 行**。CSS 规则 5 的 `color-mix` 改为
+`var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))` ×
+`var(--dsh-vib-inline-code-opacity, 45%)`，两个属性由 `applyCodeInline()` 写在 `<body>` 上（`!enabled` 时两者 remove）。
+新增 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`、`codeAutoMode()`
+（`bgMode === "wallpaper" && bgUrl !== null` → wallpaper；否则 `tint` ≥55 solid、≥30 balanced、其余 frost）、
+`effectiveCodeOpacity()`、`normalizeCodeOpacity()`、`normalizeCodeColor()`。
+state 增 `codeAuto / codeOpacity / codeColor`（keys `dsh-vibrancy-skin:code-auto` / `:code-opacity` / `:code-color`，
+默认 `true / 45 / null`）；setter `setCodeAuto / setCodeOpacity / setCodeColor / resetCodeChip`；
+`getState()` 增 `codeAuto / codeOpacity / codeColor / codeAutoMode / codeEffectiveOpacity`；expose 增 4 个函数；
+`resetAll()` 加 `resetCodeChip()`；`setTint / setEnabled / setBgMode / setBgImage / clearBgImage / restoreBgImage / apply / materialization` 都调 `applyCodeInline()`。
+
+**设置页（A 的入口）：** 强度组末尾加 `codeHintDefault` 提示；页面末尾 `<details className="dshVibrancyAdvanced">`
+（默认收起，内联样式，只复用宿主 `dshDesktopSettings*` 类——NEXT 不注入 `SETTINGS_CSS`）里是 summary「高级」+
+「强调块（行内代码）」组：自动开关（SkinToggle）、0–100 滑杆（自动时置灰，显示有效值）、颜色 `<input type="color">` +
+「跟随主题」按钮 +「恢复默认」。zh / en 各加 ~20 个 key。
+
+**验收：** `node smoke-test.mjs` → **284 ✓ / 0 ✗**（新增段 O：默认自动档、三档 + 壁纸映射、夹取、持久化、坏值回退、
+启停摘除/恢复、reset/resetAll、抽屉 UI 交互、zh/en 缺 key）；`bash verify.sh` → **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
+`client.js` md5 **`a6af81e56cd93b5ce387087d99d82616`**（2480 行），与活体软链一致。
+**窗口观感待用户在运行中的 NEXT `Cmd+R` 后确认。**
+
+**盘上文件：** `client.js` / `smoke-test.mjs` / `verify.sh` / `package.json`，以及 `README.md` / `STATE.md` /
+`CHANGELOG.md` / `docs/DEVELOPMENT.md` / `AGENTS.md`。**未改：** 其它材质表、门控、第三方插件；
+无 `backdrop-filter`、无 `peerDependencies`；未 push。
 
 ## v1.6.1 delta (settings chrome for the official client)
 

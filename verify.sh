@@ -171,8 +171,14 @@ grep -q 'dsh-vibrancy-skin:frost' "$PKG/client.js" \
 grep -qE '\[class\*="_markdown_"\]' "$PKG/client.js" \
   && ok "inline-code chip is scoped to markdown content" \
   || bad "markdown inline-code rule missing"
-grep -qF 'color-mix(in srgb, var(--dsw-alias-markdown-inline-code, #808080) 45%, transparent)' "$PKG/client.js" \
-  && ok "inline code blends 45% into transparent (no re-opaque pane)" \
+grep -qF 'var(--dsh-vib-inline-code-opacity, 45%)' "$PKG/client.js" \
+  && ok "inline code opacity travels as --dsh-vib-inline-code-opacity (45% fallback)" \
+  || bad "inline-code opacity custom property missing"
+grep -qF 'var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))' "$PKG/client.js" \
+  && ok "inline-code colour falls back to the upstream theme token" \
+  || bad "inline-code colour custom property missing"
+grep -qE 'color-mix\(\s*in srgb,' "$PKG/client.js" \
+  && ok "inline code still blends with color-mix (no re-opaque pane)" \
   || bad "inline-code color-mix rule missing"
 grep -qE ':not\(pre\)[[:space:]]*>[[:space:]]*code' "$PKG/client.js" \
   && ok "fenced code blocks are deliberately left opaque" \
@@ -236,8 +242,24 @@ grep -qF '.dshDesktopSettingsHeader h2 {' "$PKG/client.js" \
 grep -qF '.dshDesktopSettingsChoice[data-selected="true"]' "$PKG/client.js" \
   && ok "fallback carries the selected-preset rule" \
   || bad "fallback selected-preset rule missing"
+# --- v1.7.0: adjustable inline-code emphasis chip -------------------------
+for anchor in \
+  'dsh-vibrancy-skin:code-auto' \
+  'dsh-vibrancy-skin:code-opacity' \
+  'dsh-vibrancy-skin:code-color' \
+  'CODE_AUTO_TIERS' \
+  'function applyCodeInline()' \
+  'function setCodeAuto(' \
+  'function setCodeOpacity(' \
+  'function setCodeColor(' \
+  'function resetCodeChip()' \
+  'className: "dshVibrancyAdvanced"' \
+  'dsh-vibrancy-code-title'; do
+  grep -qF -- "$anchor" "$PKG/client.js" \
+    && ok "v1.7.0 inline-code chip anchor present: $anchor" \
+    || bad "v1.7.0 inline-code chip anchor missing: $anchor"
+done
 node -e '
 const v = require("'"$PKG"'/package.json").version;
-console.log((v === "1.6.1" ? "\u2713" : "\u2717") + " installed version = " + v + (v === "1.6.1" ? "" : " (expected 1.6.1)"));
+console.log((v === "1.7.0" ? "\u2713" : "\u2717") + " installed version = " + v + (v === "1.7.0" ? "" : " (expected 1.7.0)"));
 ' 2>&1 | sed 's/^/  /'
-

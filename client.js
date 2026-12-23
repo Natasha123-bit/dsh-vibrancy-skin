@@ -200,13 +200,27 @@ html[data-platform="darwin"]:not([data-next-material="off"]) :is(dialog, [role="
 
 /* --- 5. Inline code keeps a faint chip ----------------------------------
    Upstream paints inline code with --dsw-alias-markdown-inline-code, which is
-   opaque enough to read as a solid block on the frost. Blending it 45% into
+   opaque enough to read as a solid block on the frost. Blending it into
    transparent keeps the chip recognisable without re-opaqueing the pane.
+
+   v1.7.0: the blend is no longer hard-coded. Two body-level custom properties
+   drive it (both set inline by the plugin, both absent when the skin is off):
+     --dsh-vib-inline-code-opacity  e.g. 45%
+     --dsh-vib-inline-code-color    a hex colour, or absent = follow the theme
+   Default mode is automatic: the opacity is one of four fixed tiers chosen
+   from the current background mode (solid 30 / balanced 45 / frosted 60 /
+   wallpaper 70) — see CODE_AUTO_TIERS in the script. The "高级" settings group
+   can switch to a manual opacity slider and pick a custom colour.
    Fenced blocks (<pre> > code) are deliberately NOT touched: they are large
    surfaces, and a translucent one would hurt long code reads. Material only —
    no layout property is declared here. */
 html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown_"] :not(pre) > code {
-  background-color: color-mix(in srgb, var(--dsw-alias-markdown-inline-code, #808080) 45%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))
+      var(--dsh-vib-inline-code-opacity, 45%),
+    transparent
+  );
 }
 
 /* --- 6. Surfaces the theme keeps opaque ---------------------------------
@@ -464,6 +478,25 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       fineSuffix: "%",
       fineHint: "0% 完全透明，100% 等同于原生不透明面板。",
       reset: "恢复默认",
+      codeHintDefault: "强调块（行内代码）默认跟随背景模式自动取不透明度：实心 30% · 均衡 45% · 磨砂 60% · 透到壁纸 70%。颜色与手动覆盖在页面底部「高级」中调整。",
+      advancedTitle: "高级",
+      advancedIntro: "细节选项。默认收起；展开后可自定义强调块（行内代码）的颜色与不透明度，后续的细节选项也会收纳到这里。",
+      codeTitle: "强调块（行内代码）",
+      codeAutoLabel: "跟随背景模式（自动）",
+      codeAutoHint: "开：按固定档位自动取值（实心 30% · 均衡 45% · 磨砂 60% · 透到壁纸 70%）；关：用滑杆自定义。",
+      codeAutoNow: "当前自动档位：",
+      codeModeSolid: "实心",
+      codeModeBalanced: "均衡",
+      codeModeFrost: "磨砂",
+      codeModeWallpaper: "透到壁纸",
+      codeManualNow: "当前手动值：",
+      codeOpacityLabel: "不透明度",
+      codeOpacityHint: "0% 完全透明，100% 为上游原本的实色。开启「跟随背景模式」时滑杆置灰并显示自动档位；拖动滑杆即改用手动值。",
+      codeColorLabel: "颜色",
+      codeColorFollow: "跟随主题",
+      codeColorFollowNow: "当前颜色：跟随主题（深色 #292929、浅色 #fafafa）。",
+      codeColorCustomNow: "当前颜色：自定义",
+      codeColorHint: "跟随主题时使用上游的行内代码 token（深色 #292929、浅色 #fafafa）；自定义只改强调块底色，不改文字颜色。",
       inactive: "当前窗口没有启用玻璃背景：请在「桌面设置」页把「窗口材质」设为「玻璃背景」，且仅在 macOS 上生效。",
     };
 
@@ -515,6 +548,25 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       fineSuffix: "%",
       fineHint: "0% is fully transparent, 100% matches the native opaque pane.",
       reset: "Reset to default",
+      codeHintDefault: "Emphasis chips (inline code) follow the background mode by default: solid 30% · balanced 45% · frosted 60% · wallpaper 70%. Colour and manual overrides live in “Advanced” at the bottom of this page.",
+      advancedTitle: "Advanced",
+      advancedIntro: "Fine-grained options. Collapsed by default; expand to customise the emphasis chip (inline code) colour and opacity. Future details will be collected here too.",
+      codeTitle: "Emphasis chips (inline code)",
+      codeAutoLabel: "Follow the background mode (auto)",
+      codeAutoHint: "On: fixed tiers (solid 30% · balanced 45% · frosted 60% · wallpaper 70%); off: use the slider below.",
+      codeAutoNow: "Current auto tier: ",
+      codeModeSolid: "Solid",
+      codeModeBalanced: "Balanced",
+      codeModeFrost: "Frosted",
+      codeModeWallpaper: "Wallpaper",
+      codeManualNow: "Current manual value: ",
+      codeOpacityLabel: "Opacity",
+      codeOpacityHint: "0% is fully transparent, 100% is the upstream solid fill. While “Follow the background mode” is on the slider is greyed out and shows the auto tier; dragging it switches to a manual value.",
+      codeColorLabel: "Colour",
+      codeColorFollow: "Follow theme",
+      codeColorFollowNow: "Current colour: follow the theme (dark #292929, light #fafafa).",
+      codeColorCustomNow: "Current colour: custom",
+      codeColorHint: "“Follow theme” uses the upstream inline-code token (dark #292929, light #fafafa); a custom colour changes only the chip fill, not the text.",
       inactive: "This window does not use a glass background: set “Window material” to “Glass background” on the Desktop settings page (macOS only).",
     };
 
@@ -531,6 +583,17 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
     /* --- wallpaper blur radius (v1.5.1) ---------------------------------- */
     const FROST_KEY = "dsh-vibrancy-skin:frost";
     const DEFAULT_FROST = 36;
+
+    /* --- inline-code emphasis chip (v1.7.0) ------------------------------- */
+    const CODE_AUTO_KEY = "dsh-vibrancy-skin:code-auto";
+    const CODE_OPACITY_KEY = "dsh-vibrancy-skin:code-opacity";
+    const CODE_COLOR_KEY = "dsh-vibrancy-skin:code-color";
+    const CODE_OPACITY_VAR = "--dsh-vib-inline-code-opacity";
+    const CODE_COLOR_VAR = "--dsh-vib-inline-code-color";
+    const DEFAULT_CODE_OPACITY = 45;
+    /* Fixed tiers of the default automatic mode: the more transparent the
+       pane, the more solid the chip has to be to stay readable. */
+    const CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 };
 
     /* --- background image (v1.5.0) --------------------------------------- */
     const BG_STYLE_ID = "dsh-vibrancy-skin-bg-styles";
@@ -597,8 +660,50 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       return Math.round(Math.min(100, Math.max(0, n)));
     }
 
+    /* Inline-code opacity: integer 0–100. Empty means "reset to the default";
+       unparseable input returns null so callers can ignore it. */
+    function normalizeCodeOpacity(value) {
+      if (value === null || value === undefined || value === "") return DEFAULT_CODE_OPACITY;
+      const match = /^(-?[0-9]+(?:\.[0-9]+)?)\s*%?$/.exec(String(value).trim());
+      if (match === null) return null;
+      const n = Number(match[1]);
+      if (!Number.isFinite(n)) return null;
+      return Math.round(Math.min(100, Math.max(0, n)));
+    }
+
+    /* Inline-code colour: null = follow the theme token; "#rgb" / "#rrggbb"
+       normalises to "#rrggbb"; anything else is invalid and returns undefined
+       (so "invalid" and "follow the theme" cannot be confused). */
+    function normalizeCodeColor(value) {
+      if (value === null || value === undefined || value === "") return null;
+      const match = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(String(value).trim());
+      if (match === null) return undefined;
+      let hex = match[1].toLowerCase();
+      if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      return `#${hex}`;
+    }
+
+    /* Which fixed tier the current background state falls into. Wallpaper
+       wins while a picture is actually attached (a wallpaper-mode profile
+       without a picture keeps the frosted tier); otherwise the strength
+       preset decides — solid ≥55, balanced ≥30, frosted below. */
+    function codeAutoMode(source) {
+      if (source.bgMode === "wallpaper" && source.bgUrl !== null) return "wallpaper";
+      const pct = parseFloat(source.tint);
+      if (!Number.isFinite(pct)) return "balanced";
+      if (pct >= 55) return "solid";
+      if (pct >= 30) return "balanced";
+      return "frost";
+    }
+
+    /* The opacity the stylesheet should use right now. */
+    function effectiveCodeOpacity(source) {
+      if (!source.codeAuto) return source.codeOpacity;
+      return CODE_AUTO_TIERS[codeAutoMode(source)];
+    }
+
     const state = {
-      enabled: readStore(ENABLED_KEY) !== "0",
+    enabled: readStore(ENABLED_KEY) !== "0",
       /* Sidebar frost is opt-out: it is part of the look, so a fresh profile
          gets it. Deep glass is opt-in: it trades text contrast for more
          transparency, so it must be asked for. */
@@ -606,6 +711,9 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       deep: readStore(DEEP_KEY) === "1",
       tint: normalizeTint(readStore(TINT_KEY)) ?? DEFAULT_TINT,
       frost: normalizeFrost(readStore(FROST_KEY)) ?? DEFAULT_FROST,
+      codeAuto: readStore(CODE_AUTO_KEY) !== "0",
+      codeOpacity: normalizeCodeOpacity(readStore(CODE_OPACITY_KEY)) ?? DEFAULT_CODE_OPACITY,
+      codeColor: normalizeCodeColor(readStore(CODE_COLOR_KEY)) ?? null,
       bgMode: readStore(BG_KEY) === "wallpaper" ? "wallpaper" : "desktop",
       bgName: readStore(BG_NAME_KEY) || "",
       bgUrl: null,
@@ -622,6 +730,11 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
           deep: state.deep,
           tint: state.tint,
           frost: state.frost,
+          codeAuto: state.codeAuto,
+          codeOpacity: state.codeOpacity,
+          codeColor: state.codeColor,
+          codeAutoMode: codeAutoMode(state),
+          codeEffectiveOpacity: effectiveCodeOpacity(state),
           bgMode: state.bgMode,
           bgName: state.bgName,
           bgUrl: state.bgUrl,
@@ -741,12 +854,33 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       });
     }
 
+    /* The inline-code chip is driven by the same body-level custom-property
+       mechanism. Colour is only set when the user picked one; otherwise the
+       stylesheet falls back to the upstream theme token. */
+    function applyCodeInline() {
+      whenBodyReady(() => {
+        if (!document.body) return;
+        if (state.enabled) {
+          document.body.style.setProperty(CODE_OPACITY_VAR, `${effectiveCodeOpacity(state)}%`);
+          if (state.codeColor !== null) {
+            document.body.style.setProperty(CODE_COLOR_VAR, state.codeColor);
+          } else {
+            document.body.style.removeProperty(CODE_COLOR_VAR);
+          }
+        } else {
+          document.body.style.removeProperty(CODE_OPACITY_VAR);
+          document.body.style.removeProperty(CODE_COLOR_VAR);
+        }
+      });
+    }
+
     function setTint(value) {
       const next = normalizeTint(value);
       if (next === null) return state.tint;
       state.tint = next;
       writeStore(TINT_KEY, next === DEFAULT_TINT ? null : next);
       applyTintInline();
+      applyCodeInline();
       emit();
       console.info(`[dsh-vibrancy-skin] tint = ${next}`);
       return next;
@@ -763,6 +897,54 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       return next;
     }
 
+    function setCodeAuto(value) {
+      state.codeAuto = value !== false;
+      writeStore(CODE_AUTO_KEY, state.codeAuto ? null : "0");
+      applyCodeInline();
+      emit();
+      console.info(`[dsh-vibrancy-skin] inline-code auto = ${state.codeAuto}`);
+      return state.codeAuto;
+    }
+
+    function setCodeOpacity(value) {
+      const next = normalizeCodeOpacity(value);
+      if (next === null) return state.codeOpacity;
+      state.codeOpacity = next;
+      /* Touching the slider is an explicit "manual" gesture: it leaves the
+         automatic tiers and persists the override. */
+      state.codeAuto = false;
+      writeStore(CODE_OPACITY_KEY, next === DEFAULT_CODE_OPACITY ? null : String(next));
+      writeStore(CODE_AUTO_KEY, "0");
+      applyCodeInline();
+      emit();
+      console.info(`[dsh-vibrancy-skin] inline-code opacity = ${next}%`);
+      return next;
+    }
+
+    function setCodeColor(value) {
+      const next = normalizeCodeColor(value);
+      if (next === undefined) return state.codeColor ?? "";
+      state.codeColor = next;
+      writeStore(CODE_COLOR_KEY, next);
+      applyCodeInline();
+      emit();
+      console.info(`[dsh-vibrancy-skin] inline-code color = ${next ?? "theme"}`);
+      return next ?? "";
+    }
+
+    function resetCodeChip() {
+      state.codeAuto = true;
+      state.codeOpacity = DEFAULT_CODE_OPACITY;
+      state.codeColor = null;
+      writeStore(CODE_AUTO_KEY, null);
+      writeStore(CODE_OPACITY_KEY, null);
+      writeStore(CODE_COLOR_KEY, null);
+      applyCodeInline();
+      emit();
+      console.info("[dsh-vibrancy-skin] inline-code chip reset");
+      return getState();
+    }
+
     function setEnabled(value) {
       state.enabled = value !== false;
       writeStore(ENABLED_KEY, state.enabled ? "1" : "0");
@@ -770,6 +952,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       applyTintInline();
       applyBgInline();
       applyFrostInline();
+      applyCodeInline();
       emit();
       console.info(`[dsh-vibrancy-skin] enabled = ${state.enabled}`);
       return state.enabled;
@@ -949,6 +1132,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       writeStore(BG_KEY, next);
       syncStylesheets();
       applyBgInline();
+      applyCodeInline();
       emit();
       console.info(`[dsh-vibrancy-skin] background mode = ${next}`);
       return next;
@@ -968,6 +1152,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       writeStore(BG_NAME_KEY, state.bgName);
       syncStylesheets();
       applyBgInline();
+      applyCodeInline();
       emit();
       try {
         void persistBgImage(blob, state.bgName);
@@ -984,6 +1169,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       writeStore(BG_NAME_KEY, "");
       syncStylesheets();
       applyBgInline();
+      applyCodeInline();
       emit();
       try {
         void deleteStoredBg();
@@ -1008,6 +1194,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
         if (typeof record.name === "string" && record.name !== "") state.bgName = record.name;
         syncStylesheets();
         applyBgInline();
+        applyCodeInline();
         emit();
       } catch {
         /* no IndexedDB / no record: silent */
@@ -1781,6 +1968,14 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
         root.dataset.nextMaterial !== "off";
 
       const sidebar = hasBetterSidebar();
+      const codeModeLabel = t(
+        {
+          solid: "codeModeSolid",
+          balanced: "codeModeBalanced",
+          frost: "codeModeFrost",
+          wallpaper: "codeModeWallpaper",
+        }[skin.codeAutoMode],
+      );
 
       const pick = () => {
         const input = inputRef.current;
@@ -1953,24 +2148,29 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
           ),
 
           group("dsh-vibrancy-strength-title", t("strengthTitle"), t("strengthIntro"),
-            jsx("div", {
-              className: "dshDesktopSettingsList",
-              role: "radiogroup",
-              "aria-labelledby": "dsh-vibrancy-strength-title",
-              children: PRESETS.map((preset) =>
-                jsx(
-                  SkinChoice,
-                  {
-                    t,
-                    title: t(preset.title),
-                    body: t(preset.body),
-                    badge: preset.tint,
-                    selected: skin.enabled && skin.tint === preset.tint,
-                    onSelect: () => setTint(preset.tint),
-                  },
-                  preset.id,
-                ),
-              ),
+            jsxs("div", {
+              children: [
+                jsx("div", {
+                  className: "dshDesktopSettingsList",
+                  role: "radiogroup",
+                  "aria-labelledby": "dsh-vibrancy-strength-title",
+                  children: PRESETS.map((preset) =>
+                    jsx(
+                      SkinChoice,
+                      {
+                        t,
+                        title: t(preset.title),
+                        body: t(preset.body),
+                        badge: preset.tint,
+                        selected: skin.enabled && skin.tint === preset.tint,
+                        onSelect: () => setTint(preset.tint),
+                      },
+                      preset.id,
+                    ),
+                  ),
+                }),
+                jsx("p", { className: "dshDesktopSettingsHint", children: t("codeHintDefault") }),
+              ],
             }),
           ),
 
@@ -2053,6 +2253,124 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
               ],
             }),
           ),
+
+          /* v1.7.0: a collapsed "Advanced" drawer at the bottom of the page.
+             It is a native <details>, so no new stylesheet class is needed —
+             the host's settings styles do not know .dshVibrancyAdvanced and
+             the layout is carried by inline styles only (NEXT does not load
+             SETTINGS_CSS, so a rule added there would be dead there). Future
+             fine-grained controls are meant to move in here. */
+          jsxs("details", {
+            className: "dshVibrancyAdvanced",
+            style: {
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              paddingTop: "16px",
+              borderTop: "0.5px solid var(--dsw-alias-border-l2)",
+            },
+            children: [
+              jsx("summary", {
+                style: { cursor: "pointer", fontWeight: 600, fontSize: "16px", lineHeight: 1.4 },
+                children: t("advancedTitle"),
+              }),
+              jsx("p", {
+                className: "dshDesktopSettingsGroupIntro",
+                style: { margin: 0 },
+                children: t("advancedIntro"),
+              }),
+              group("dsh-vibrancy-code-title", t("codeTitle"), t("codeAutoHint"),
+                jsxs("div", {
+                  children: [
+                    jsx(SkinToggle, {
+                      label: t("codeAutoLabel"),
+                      checked: skin.enabled && skin.codeAuto,
+                      disabled: !skin.enabled,
+                      onChange: (next) => setCodeAuto(next),
+                    }),
+                    jsxs("div", {
+                      className: "dshDesktopSettingsForm",
+                      style: { marginTop: "12px" },
+                      children: [
+                        jsx("label", {
+                          className: "dshDesktopSettingsField",
+                          children: [
+                            jsx("span", { children: t("codeOpacityLabel") }),
+                            jsx("input", {
+                              className: "dshDesktopSettingsInput",
+                              type: "range",
+                              min: "0",
+                              max: "100",
+                              step: "1",
+                              value: String(skin.codeEffectiveOpacity),
+                              disabled: !skin.enabled || skin.codeAuto,
+                              "aria-label": t("codeOpacityLabel"),
+                              onChange: (event) => setCodeOpacity(Number(event.target.value)),
+                            }),
+                            jsx("span", { children: `${skin.codeEffectiveOpacity}%` }),
+                          ],
+                        }),
+                        jsx("button", {
+                          type: "button",
+                          className: "dshDesktopSettingsButton",
+                          disabled:
+                            !skin.enabled ||
+                            (skin.codeAuto &&
+                              skin.codeOpacity === DEFAULT_CODE_OPACITY &&
+                              skin.codeColor === null),
+                          onClick: () => resetCodeChip(),
+                          children: t("reset"),
+                        }),
+                      ],
+                    }),
+                    jsx("p", {
+                      className: "dshDesktopSettingsHint",
+                      children: skin.codeAuto
+                        ? `${t("codeAutoNow")}${codeModeLabel} → ${skin.codeEffectiveOpacity}%`
+                        : `${t("codeManualNow")}${skin.codeEffectiveOpacity}%`,
+                    }),
+                    jsxs("div", {
+                      className: "dshDesktopSettingsForm",
+                      style: { marginTop: "12px" },
+                      children: [
+                        jsx("label", {
+                          className: "dshDesktopSettingsField",
+                          children: [
+                            jsx("span", { children: t("codeColorLabel") }),
+                            jsx("input", {
+                              className: "dshDesktopSettingsInput",
+                              type: "color",
+                              "aria-label": t("codeColorLabel"),
+                              value: skin.codeColor ?? "#808080",
+                              disabled: !skin.enabled,
+                              style: { width: "56px", flex: "0 0 56px", padding: "2px" },
+                              onChange: (event) => setCodeColor(event.target.value),
+                            }),
+                          ],
+                        }),
+                        jsx("button", {
+                          type: "button",
+                          className: "dshDesktopSettingsButton",
+                          disabled: !skin.enabled || skin.codeColor === null,
+                          onClick: () => setCodeColor(null),
+                          children: t("codeColorFollow"),
+                        }),
+                      ],
+                    }),
+                    jsx("p", {
+                      className: "dshDesktopSettingsHint",
+                      children:
+                        skin.codeColor === null
+                          ? t("codeColorFollowNow")
+                          : `${t("codeColorCustomNow")} ${skin.codeColor}`,
+                    }),
+                    jsx("p", { className: "dshDesktopSettingsHint", children: t("codeOpacityHint") }),
+                    jsx("p", { className: "dshDesktopSettingsHint", children: t("codeColorHint") }),
+                  ],
+                }),
+              ),
+            ],
+          }),
         ],
       });
     }
@@ -2075,6 +2393,10 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
           setBgMode,
           setBgImage,
           clearBgImage,
+          setCodeAuto,
+          setCodeOpacity,
+          setCodeColor,
+          resetCodeChip,
           getState,
           subscribe,
           reset: () => setTint(""),
@@ -2085,6 +2407,7 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
             setEnabled(true);
             setBgMode("desktop");
             setFrost(DEFAULT_FROST);
+            resetCodeChip();
           },
         };
       } catch {}
@@ -2100,6 +2423,7 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
         applyTintInline();
         applyBgInline();
         applyFrostInline();
+        applyCodeInline();
         expose();
         const body = document.body;
         const root = document.documentElement;
@@ -2146,6 +2470,7 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
     applyTintInline();
     applyBgInline();
     applyFrostInline();
+    applyCodeInline();
     restoreBgImage();
 
     exports.inject = ["slots", "locale"];

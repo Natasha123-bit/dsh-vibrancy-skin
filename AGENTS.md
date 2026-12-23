@@ -15,8 +15,8 @@ DSH Desktop 的**纯 CSS 注入插件**：没有构建步骤、没有依赖、�
 | `package.json` | manifest：`dsh.client.platform` / `dsh.bundle.patch` / `exports["./client"]` / `version` |
 | `cordis.patch.yml` | 插件管理器用的挂载补丁 |
 | `market/awesome-entry.yml` | 投稿 awesome-dsh-plugin 的条目草稿（`category: theme`）；市场展示文案以它为准 |
-| `smoke-test.mjs` | 纯静态断言（当前 230 条），改 `client.js` 必跑 |
-| `verify.sh` | 活体安装核对（当前 **69** 项）：源码↔安装 md5、profile 挂载、宿主日志（`~/.dsh/logs/desktop-next.log`）、sheet 完整性、NEXT 门控与锚点、背景图层、版本号 |
+| `smoke-test.mjs` | 纯静态断言（当前 284 条），改 `client.js` 必跑 |
+| `verify.sh` | 活体安装核对（当前 **82** 项）：源码↔安装 md5、profile 挂载、宿主日志（`~/.dsh/logs/desktop-next.log`）、sheet 完整性、NEXT 门控与锚点、背景图层、版本号 |
 | `visual-bg.mjs` | 背景图表的视觉样张（headless Chromium，输出 `/tmp/dsh-bg-preview.png`），不参与验收门禁 |
 | `rollback.sh` | 回滚辅助 |
 | `README.md` | 用户向说明：这是什么 / 装 / 用 / FAQ（面向第一次接触的人） |
@@ -38,7 +38,7 @@ DSH Desktop 的**纯 CSS 注入插件**：没有构建步骤、没有依赖、�
 ## 硬规则
 
 1. **绝不跑 `pnpm install`**（在 profile 里跑过一次并炸出 `ERR_PNPM_UNEXPECTED_STORE`）。挂载靠软链，不靠安装。
-2. 改 `client.js` 后必须两条都绿：`node smoke-test.mjs`（230/230）与 `bash verify.sh`（69 项）；
+2. 改 `client.js` 后必须两条都绿：`node smoke-test.mjs`（v1.7.0 起 284/284，以实测 ✓ 计数为准）与 `bash verify.sh`（v1.7.0 起 82 项）；
    再确认 `md5 -q client.js` 与 `~/.dsh/profiles/desktop/node_modules/dsh-vibrancy-skin/client.js` 一致。
 3. **禁止 `backdrop-filter`**：在透明 vibrancy 窗口上会变成灰雾（`verify.sh` 有专门断言，写了就红）。
    背景图那层的 `filter: blur()` 只模糊图片自己的像素，不是采样窗口后面，别混为一谈（见 docs/DEVELOPMENT.md §1.3）。
@@ -54,14 +54,21 @@ DSH Desktop 的**纯 CSS 注入插件**：没有构建步骤、没有依赖、�
 9. 提交信息用 `vX.Y.Z: 摘要`；同一提交里同步更新 README（为什么）/ STATE（改了什么）/ CHANGELOG（什么时候）。
 10. `verify.sh` 是**自定位**的（`SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`），别把绝对路径写回去。
 
-## 当前状态（2026-11-07）
+## 当前状态（2026-12-23）
 
-- 版本 **v1.6.1**，`client.js` md5 `568668ca77e230df1371c8c279c8455c`（2155 行）；git `main`（跟踪 `origin` → `https://github.com/Natasha123-bit/dsh-vibrancy-skin`），tag `v1.2.0` / `v1.3.2`。
+- 版本 **v1.7.0**，`client.js` md5 `a6af81e56cd93b5ce387087d99d82616`（2480 行）；git `main`（跟踪 `origin` → `https://github.com/Natasha123-bit/dsh-vibrancy-skin`），tag `v1.2.0` / `v1.3.2`。
 - 环境（2026-11-07）：**DSH NEXT 2.0.22-next**（宿主端口 127.0.0.1:64769）/
   `@deepseek-ai/dsh*` **0.2.2-rc.1**；`@deepseek-ai/*` 从 `app.asar/node_modules` 解析。
   本插件对 0.2.x 无需豁免，profile 里没有 `compatibility.json`。
   官方 `/Applications/DeepSeek Harness.app`（bundle `com.deepseek.dsh`）同为 0.2.2-rc.1，
   与 NEXT 共用 `~/.dsh/profiles/desktop`（`dependencies` 是 `link:` 软链）→ 无需重装。
+  （2026-12-23：用户告知 NEXT 已更新，实测运行的是 **2.0.29-next**；本插件 v1.7.0 的验收在 2.0.29-next 下进行。）
+- **v1.7.0 是强调块（行内代码）可调 / 自适应**：默认自动档 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`
+  （wallpaper 需 `bgMode==="wallpaper" && bgUrl!==null`，否则按 tint 55/30 分 solid/balanced/frost），
+  写成 `<body>` 上的 `--dsh-vib-inline-code-opacity` / `--dsh-vib-inline-code-color`；
+  设置页末尾「高级」抽屉（`<details class="dshVibrancyAdvanced">`，内联样式，不依赖 `SETTINGS_CSS`）放手动滑杆 0–100、
+  取色器、跟随主题、恢复默认；localStorage `dsh-vibrancy-skin:code-{auto,opacity,color}` 默认 `true / 45 / null`。
+  静态侧验收 284/284 + 82 ✓/0 ✗；窗口观感待用户 `Cmd+R` 确认。详见 STATE.md 的 v1.7.0 delta 与 docs/DEVELOPMENT.md §1.3。
 - **v1.6.1 是官方客户端设置页修复**：官方壳丢掉了 `dshDesktopSettings*` 样式层（Next 由
   `<style id="dsh-desktop-settings-styles">` 注入，563 行 / 17,653 字符），插件自带逐字拷贝的
   `SETTINGS_CSS`，`ensureSettingsStyles()` 仅在宿主 id 缺失时懒安装；Next 一行不注入，dispose 摘自身。
@@ -85,8 +92,8 @@ DSH Desktop 的**纯 CSS 注入插件**：没有构建步骤、没有依赖、�
   窗口观感已确认（2026-11-07）。详见 STATE.md 的 v1.4.0 delta。
 - **v1.3.2 验收通过（2026-10-04，用户确认）**：dsh-cost-meter「费用明细」面板实心可读、弹层不透明
   （docs/DEVELOPMENT.md §5 那两条已改 `[x]`）。当时清单里剩的 9 条已在 2026-11-07 的窗口验收中全部确认。
-- 计数基线（2026-11-07 实测校正）：`smoke-test.mjs` **230** 条、`verify.sh` **69** 项。
-  历史值：v1.6.0 为 224 / 63，v1.5.2 为 221 / 62，v1.5.1 为 204 / 42，v1.5.0 为 168 / 36，v1.4.0 为 117 / 29，v1.3.2 为 112 / 27；`verify.sh` 的条数会随 `~/.dsh/logs`
+- 计数基线（2026-12-23 实测）：`smoke-test.mjs` **284** 条、`verify.sh` **82** 项。
+  历史值：v1.6.1 为 230 / 69，v1.6.0 为 224 / 63，v1.5.2 为 221 / 62，v1.5.1 为 204 / 42，v1.5.0 为 168 / 36，v1.4.0 为 117 / 29，v1.3.2 为 112 / 27；`verify.sh` 的条数会随 `~/.dsh/logs`
   里存在几个日志文件浮动（每存在一个文件 +2 条），所以以 `grep -c ✓` / `✗` 的实测为准，不要按文档倒推。
 - 已知、**未动**的陈旧元数据：`.backup/LAST_BACKUP_TS` 仍写 `20260928-054614`（没反映 2026-10-04 迁前备份）；
   profile 侧 `pnpm-lock.yaml` / `node_modules/.pnpm/lock.yaml` / `.package-map.json` 仍写旧 `link:` 路径
