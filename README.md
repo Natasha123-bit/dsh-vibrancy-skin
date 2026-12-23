@@ -46,7 +46,7 @@ DSH 的窗口本身已经开了 macOS 原生 Vibrancy（`NSVisualEffectView`）�
 
 ### 手动安装（npm 包 / 源码）
 
-包已发布到 npm：`dsh-vibrancy-skin@1.7.0`。
+npm 上最新发布的是 `dsh-vibrancy-skin@1.6.1`；本仓库源码已到 **v1.7.1**（尚未发到 npm，装最新效果请按源码方式安装）。
 
 完整步骤（放进 profile、加进 bundle 列表、备份与回滚）见
 [docs/DEVELOPMENT.md 的「安装」一节](docs/DEVELOPMENT.md)。

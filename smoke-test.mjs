@@ -683,7 +683,17 @@ console.log("J. every stylesheet touches material properties only");
      color-mix chip. It must stay a material tint (no layout declarations) and
      must leave fenced blocks alone (the :not(pre) guard). */
   const coreRules = parseRules(core.textContent).rules;
-  const codeRule = coreRules.find((r) => r.selectors.some((s) => s.includes("_markdown_")));
+  const codeRule = coreRules.find((r) => r.selectors.some((s) => s.includes("_markdown")));
+  /* v1.7.1: 2.0.29-next renamed the markdown CSS-module class from
+     `_markdown_<hash>` to `_<hash>_markdown` (`_51vswG_markdown`). A selector
+     tied to the trailing underscore matched neither the new class nor the
+     chip variable, so the sliders changed state with no visible effect. */
+  check(
+    "inline-code selector matches both markdown class layouts (hash on either side)",
+    !!codeRule && codeRule.selectors.some((s) => s.includes('[class*="_markdown"]')) &&
+      !codeRule.selectors.some((s) => s.includes('"_markdown_"')),
+    codeRule ? codeRule.selectors.join(" | ") : "rule missing",
+  );
   check(
     "sheet 1 gates the inline-code chip on the same window scope",
     !!codeRule && codeRule.selectors.every((s) => s.startsWith(WINDOW_SCOPE)),

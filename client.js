@@ -213,8 +213,15 @@ html[data-platform="darwin"]:not([data-next-material="off"]) :is(dialog, [role="
    can switch to a manual opacity slider and pick a custom colour.
    Fenced blocks (<pre> > code) are deliberately NOT touched: they are large
    surfaces, and a translucent one would hurt long code reads. Material only —
-   no layout property is declared here. */
-html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown_"] :not(pre) > code {
+   no layout property is declared here.
+
+   Kernel note (v1.7.1): DSH NEXT 2.0.29-next's CSS-module hash now puts the
+   hash first — "_51vswG_markdown" (MarkdownText.module.css) — where older
+   builds used "_markdown_<hash>". The v1.5.1–v1.7.0 selector
+   [class*="_markdown_"] silently stopped matching, so the chip fell back
+   to upstream's opaque token (looked darker) and the v1.7.0 sliders had no
+   visible effect. [class*="_markdown"] is the substring both layouts share. */
+html[data-platform="darwin"]:not([data-next-material="off"]) [class*="_markdown"] :not(pre) > code {
   background-color: color-mix(
     in srgb,
     var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))

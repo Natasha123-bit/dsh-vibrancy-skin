@@ -10,7 +10,8 @@ surfaces), and **2026-11-07** as **v1.6.0** (official DeepSeek Harness client 0.
 material=transparent to darwin-minus-off), and the same day as **v1.6.1** (settings chrome fallback:
 the official client dropped the `dshDesktopSettings*` stylesheet), and **2026-12-23** as **v1.7.0**
 (inline-code emphasis chip: automatic opacity tiers by background mode + manual opacity / colour in
-the "高级" drawer).
+the "高级" drawer), and the same day as **v1.7.1** (fix: NEXT 2.0.29-next renamed the markdown
+CSS-module class to `_<hash>_markdown`; selector `[class*="_markdown_"]` stopped matching).
 **Source of truth:** this directory. `~/.dsh/profiles/desktop/node_modules/dsh-vibrancy-skin`
 is a **symlink to this directory**, so an edit here is already the installed copy — there is no
 copy step and no second place to keep in sync.
@@ -58,6 +59,21 @@ re-pointed at the new path (old directory kept as a symlink to it). No plugin co
 移除图片正常、磨砂度滑杆与置灰分支正常、行内代码与五处半透明表面正常、开关回退与深层玻璃即时生效、
 `Cmd+B` 与 resize handle、发送按钮/补全弹层/右键菜单保持不透明、拖拽分栏与标签切换正常。
 docs/DEVELOPMENT.md §5 的 30 个 `[ ]` 已全部改为 `[x]`。
+
+## v1.7.1 delta (fix: markdown class hash layout changed in DSH NEXT 2.0.29-next)
+
+- **触发**：用户报「这个滑块拖动没反应」（截图：强调块高级区 toggle 关、不透明度 32% 已写入并显示）。
+- **根因（取证）**：NEXT 2.0.29-next 把 markdown 的 CSS-module 哈希类从 `_markdown_<hash>` 改成 `_<hash>_markdown`
+  （app.asar 里 `"markdown":"_51vswG_markdown"`，`src/client/markdown/MarkdownText.module.css`）。
+  插件 sheet 1 的 `[class*="_markdown_"]` 不再命中 → 强调块回落上游实色 token
+  `--dsw-alias-markdown-inline-code`（深色 #292929 / 浅色 #fafafa）——既解释了初版反馈「强调块颜色变深」，
+  也让 v1.7.0 写在 body 上的 `--dsh-vib-inline-code-*` 没有任何视觉效果。
+  事件/状态链路复核无问题：`onChange → setCodeOpacity → applyCodeInline → body.style.setProperty` 正常。
+- **修复**：client.js 选择器改为 `[class*="_markdown"]`（新旧两代布局都含该子串）；规则仍只声明 `background-color`。
+- **其它哈希类核对**（2.0.29-next）：`_centerCol` / `_bottomRow` / `_rightbarCol` 仍在（现为 `cZt04W_*`）；
+  `_tabHost_` 在 asar 中已不存在（第三方侧边栏/停靠面板的规则，与本 bug 无关，本轮未改）。
+- **同步**：`smoke-test.mjs` +1 条断言（选择器不绑定旧哈希布局）→ **288 ✓ / 0 ✗**；`verify.sh` 改 grep 并 +1 项反向断言 → **83 ✓ / 0 ✗**（§8 期望 1.7.1）；`package.json` 1.7.1；文档(README/DEVELOPMENT/AGENTS)同步。
+- **未改**：状态机、设置页 UI、其它材质规则；未 push。
 
 ## v1.7.0 delta (inline-code emphasis chip: auto tiers + manual opacity / colour)
 

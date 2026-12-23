@@ -168,9 +168,12 @@ grep -q -- '--dsh-vib-frost' "$PKG/client.js" \
 grep -q 'dsh-vibrancy-skin:frost' "$PKG/client.js" \
   && ok "frost radius persists under dsh-vibrancy-skin:frost" \
   || bad "frost storage key missing"
-grep -qE '\[class\*="_markdown_"\]' "$PKG/client.js" \
+grep -qE '\[class\*="_markdown"\]' "$PKG/client.js" \
   && ok "inline-code chip is scoped to markdown content" \
   || bad "markdown inline-code rule missing"
+grep -qE '^html.*\[class\*="_markdown_"\]' "$PKG/client.js" \
+  && bad "selector still requires the old _markdown_ hash layout — 2.0.29-next renamed it (_51vswG_markdown)" \
+  || ok "inline-code selector no longer hard-codes the old _markdown_ hash layout"
 grep -qF 'var(--dsh-vib-inline-code-opacity, 45%)' "$PKG/client.js" \
   && ok "inline code opacity travels as --dsh-vib-inline-code-opacity (45% fallback)" \
   || bad "inline-code opacity custom property missing"
@@ -261,5 +264,5 @@ for anchor in \
 done
 node -e '
 const v = require("'"$PKG"'/package.json").version;
-console.log((v === "1.7.0" ? "\u2713" : "\u2717") + " installed version = " + v + (v === "1.7.0" ? "" : " (expected 1.7.0)"));
+console.log((v === "1.7.1" ? "\u2713" : "\u2717") + " installed version = " + v + (v === "1.7.1" ? "" : " (expected 1.7.1)"));
 ' 2>&1 | sed 's/^/  /'
