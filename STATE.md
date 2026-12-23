@@ -73,7 +73,8 @@ docs/DEVELOPMENT.md §5 的 30 个 `[ ]` 已全部改为 `[x]`。
 - **其它哈希类核对**（2.0.29-next）：`_centerCol` / `_bottomRow` / `_rightbarCol` 仍在（现为 `cZt04W_*`）；
   `_tabHost_` 在 asar 中已不存在（第三方侧边栏/停靠面板的规则，与本 bug 无关，本轮未改）。
 - **同步**：`smoke-test.mjs` +1 条断言（选择器不绑定旧哈希布局）→ **288 ✓ / 0 ✗**；`verify.sh` 改 grep 并 +1 项反向断言 → **83 ✓ / 0 ✗**（§8 期望 1.7.1）；`package.json` 1.7.1；文档(README/DEVELOPMENT/AGENTS)同步。
-- **未改**：状态机、设置页 UI、其它材质规则；未 push。
+- **未改**：状态机、设置页 UI、其它材质规则。
+- **发布**：`git push origin main`（`d25e438..4da6f90`）；npm `dsh-vibrancy-skin@1.7.1` 已成 latest（shasum `48ab530e…`，6 文件 32.3 kB；用户要求 push + 更新 npm；重新网页登录 + 2FA）。
 
 ## v1.7.0 delta (inline-code emphasis chip: auto tiers + manual opacity / colour)
 
