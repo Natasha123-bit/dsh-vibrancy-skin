@@ -41,6 +41,7 @@
 - **其它核对**：`_centerCol` / `_bottomRow` / `_rightbarCol` 在 2.0.29-next 仍存在；`_tabHost_` 已不在 asar（第三方面板，本轮未动）。
 - **未改**：状态机、设置页 UI、其它材质规则。
 - **已 push / 已发布**：`main` `d25e438..4da6f90` → GitHub；`npm publish --access public` → **`dsh-vibrancy-skin@1.7.1`**（latest，6 文件 / 32.3 kB，shasum `48ab530ef283d86e4bc8f2434745fe1b26ac0306`，registry `time[1.7.1]` = 2026-12-23T12:56:43Z；PUT 202「being processed」约 4 分钟后生效）。过程：`~/.npmrc` 旧 token 已失效（whoami 401）→ `npm login --auth-type=web` 重新登录（网页 WebAuthn）→ 发布时走网页 2FA（`script -q` 伪终端里 `npm publish`）→ 2FA 页面确认后成功。
+- **GitHub Release**：`v1.7.1`（tag `v1.7.1` → main `e592891`，`gh release create --target main`，2026-12-23T13:05:34Z），notes 覆盖 v1.7.0 + v1.7.1，成为 Latest。市场（awesome-dsh-plugin）的 `version` 字段来自 npm `dist-tags.latest` 的夜间全量 probe（UTC 02:23 → 北京 10:23），会在下一轮自动变成 1.7.1；条目 yml 没有版本字段可改，也无权 `workflow_dispatch` 该仓库（403 admin），无法手动提前触发。
 
 ## 2026-12-23 — v1.7.0：强调块（行内代码）可调 / 按背景模式自适应
 
