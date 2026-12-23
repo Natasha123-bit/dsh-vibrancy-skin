@@ -480,7 +480,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       reset: "恢复默认",
       codeHintDefault: "强调块（行内代码）默认跟随背景模式自动取不透明度：实心 30% · 均衡 45% · 磨砂 60% · 透到壁纸 70%。颜色与手动覆盖在页面底部「高级」中调整。",
       advancedTitle: "高级",
-      advancedIntro: "细节选项。默认收起；展开后可自定义强调块（行内代码）的颜色与不透明度，后续的细节选项也会收纳到这里。",
+      advancedIntro: "细节选项。默认收起；展开后可调壁纸磨砂度、强度微调，以及强调块（行内代码）的颜色与不透明度。后续的细节选项也会收纳到这里。",
       codeTitle: "强调块（行内代码）",
       codeAutoLabel: "跟随背景模式（自动）",
       codeAutoHint: "开：按固定档位自动取值（实心 30% · 均衡 45% · 磨砂 60% · 透到壁纸 70%）；关：用滑杆自定义。",
@@ -550,7 +550,7 @@ html[data-platform="darwin"]:not([data-next-material="off"]) body::before {
       reset: "Reset to default",
       codeHintDefault: "Emphasis chips (inline code) follow the background mode by default: solid 30% · balanced 45% · frosted 60% · wallpaper 70%. Colour and manual overrides live in “Advanced” at the bottom of this page.",
       advancedTitle: "Advanced",
-      advancedIntro: "Fine-grained options. Collapsed by default; expand to customise the emphasis chip (inline code) colour and opacity. Future details will be collected here too.",
+      advancedIntro: "Fine-grained options. Collapsed by default; expand to adjust wallpaper frost, fine-tune the tint, and customise the emphasis chip (inline code) colour and opacity. Future details will be collected here too.",
       codeTitle: "Emphasis chips (inline code)",
       codeAutoLabel: "Follow the background mode (auto)",
       codeAutoHint: "On: fixed tiers (solid 30% · balanced 45% · frosted 60% · wallpaper 70%); off: use the slider below.",
@@ -2174,92 +2174,13 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
             }),
           ),
 
-          group("dsh-vibrancy-frost-title", t("frostTitle"), t("frostIntro"),
-            jsxs("div", {
-              children: [
-                jsxs("div", {
-                  className: "dshDesktopSettingsForm",
-                  children: [
-                    jsx("label", {
-                      className: "dshDesktopSettingsField",
-                      children: [
-                        jsx("span", { children: t("frostLabel") }),
-                        jsx("input", {
-                          className: "dshDesktopSettingsInput",
-                          type: "range",
-                          min: "0",
-                          max: "100",
-                          step: "1",
-                          value: String(skin.frost),
-                          disabled: !skin.enabled || skin.bgMode !== "wallpaper",
-                          onChange: (event) => setFrost(Number(event.target.value)),
-                        }),
-                        jsx("span", { children: `${skin.frost}px` }),
-                      ],
-                    }),
-                    jsx("button", {
-                      type: "button",
-                      className: "dshDesktopSettingsButton",
-                      disabled:
-                        !skin.enabled ||
-                        skin.bgMode !== "wallpaper" ||
-                        skin.frost === DEFAULT_FROST,
-                      onClick: () => setFrost(DEFAULT_FROST),
-                      children: t("reset"),
-                    }),
-                  ],
-                }),
-                jsx("p", {
-                  className: "dshDesktopSettingsHint",
-                  children: t(skin.bgMode === "wallpaper" ? "frostHint" : "frostDesktopHint"),
-                }),
-              ],
-            }),
-          ),
-
-          group("dsh-vibrancy-fine-title", t("fineTitle"), t("fineIntro"),
-            jsxs("div", {
-              children: [
-                jsxs("div", {
-                  className: "dshDesktopSettingsForm",
-                  children: [
-                    jsx("label", {
-                      className: "dshDesktopSettingsField",
-                      children: [
-                        jsx("span", { children: t("fineLabel") }),
-                        jsx("input", {
-                          className: "dshDesktopSettingsInput",
-                          type: "number",
-                          min: "0",
-                          max: "100",
-                          step: "1",
-                          value: draft,
-                          disabled: !skin.enabled,
-                          onChange: (event) => commit(event.target.value),
-                          onBlur: () => setDraft(String(numeric)),
-                        }),
-                      ],
-                    }),
-                    jsx("button", {
-                      type: "button",
-                      className: "dshDesktopSettingsButton",
-                      disabled: !skin.enabled || skin.tint === skin.defaultTint,
-                      onClick: () => setTint(""),
-                      children: t("reset"),
-                    }),
-                  ],
-                }),
-                jsx("p", { className: "dshDesktopSettingsHint", children: t("fineHint") }),
-              ],
-            }),
-          ),
-
           /* v1.7.0: a collapsed "Advanced" drawer at the bottom of the page.
              It is a native <details>, so no new stylesheet class is needed —
              the host's settings styles do not know .dshVibrancyAdvanced and
              the layout is carried by inline styles only (NEXT does not load
-             SETTINGS_CSS, so a rule added there would be dead there). Future
-             fine-grained controls are meant to move in here. */
+             SETTINGS_CSS, so a rule added there would be dead there).
+             v1.7.0: 磨砂度（frost）与微调（fine-tuning）也从主页面挪到这里，
+             此后细化控件继续往这个抽屉里收。 */
           jsxs("details", {
             className: "dshVibrancyAdvanced",
             style: {
@@ -2279,6 +2200,86 @@ body[data-ds-dark-theme] select :is(option, optgroup) { background-color: var(--
                 style: { margin: 0 },
                 children: t("advancedIntro"),
               }),
+              group("dsh-vibrancy-frost-title", t("frostTitle"), t("frostIntro"),
+                jsxs("div", {
+                  children: [
+                    jsxs("div", {
+                      className: "dshDesktopSettingsForm",
+                      children: [
+                        jsx("label", {
+                          className: "dshDesktopSettingsField",
+                          children: [
+                            jsx("span", { children: t("frostLabel") }),
+                            jsx("input", {
+                              className: "dshDesktopSettingsInput",
+                              type: "range",
+                              min: "0",
+                              max: "100",
+                              step: "1",
+                              value: String(skin.frost),
+                              disabled: !skin.enabled || skin.bgMode !== "wallpaper",
+                              onChange: (event) => setFrost(Number(event.target.value)),
+                            }),
+                            jsx("span", { children: `${skin.frost}px` }),
+                          ],
+                        }),
+                        jsx("button", {
+                          type: "button",
+                          className: "dshDesktopSettingsButton",
+                          disabled:
+                            !skin.enabled ||
+                            skin.bgMode !== "wallpaper" ||
+                            skin.frost === DEFAULT_FROST,
+                          onClick: () => setFrost(DEFAULT_FROST),
+                          children: t("reset"),
+                        }),
+                      ],
+                    }),
+                    jsx("p", {
+                      className: "dshDesktopSettingsHint",
+                      children: t(skin.bgMode === "wallpaper" ? "frostHint" : "frostDesktopHint"),
+                    }),
+                  ],
+                }),
+              ),
+
+              group("dsh-vibrancy-fine-title", t("fineTitle"), t("fineIntro"),
+                jsxs("div", {
+                  children: [
+                    jsxs("div", {
+                      className: "dshDesktopSettingsForm",
+                      children: [
+                        jsx("label", {
+                          className: "dshDesktopSettingsField",
+                          children: [
+                            jsx("span", { children: t("fineLabel") }),
+                            jsx("input", {
+                              className: "dshDesktopSettingsInput",
+                              type: "number",
+                              min: "0",
+                              max: "100",
+                              step: "1",
+                              value: draft,
+                              disabled: !skin.enabled,
+                              onChange: (event) => commit(event.target.value),
+                              onBlur: () => setDraft(String(numeric)),
+                            }),
+                          ],
+                        }),
+                        jsx("button", {
+                          type: "button",
+                          className: "dshDesktopSettingsButton",
+                          disabled: !skin.enabled || skin.tint === skin.defaultTint,
+                          onClick: () => setTint(""),
+                          children: t("reset"),
+                        }),
+                      ],
+                    }),
+                    jsx("p", { className: "dshDesktopSettingsHint", children: t("fineHint") }),
+                  ],
+                }),
+              ),
+
               group("dsh-vibrancy-code-title", t("codeTitle"), t("codeAutoHint"),
                 jsxs("div", {
                   children: [

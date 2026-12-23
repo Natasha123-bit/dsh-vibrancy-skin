@@ -33,7 +33,7 @@
 - **触发**：用户反馈「强调块颜色变深了，可否给这个也做一个自定义的滑块来调整强调块的颜色和透明度？或者做成根据背景模式自适应（实心、磨砂、透到桌面/壁纸）」。
   拍板 **A+B**：默认只显示 B 套固定档位自适应，设置页【磨砂玻璃】底部加二级菜单【高级】展开 A 的详细菜单；
   后续高级菜单还会收纳新功能。
-- **改动**：`client.js` 2155 → **2480 行**。行内代码 `color-mix` 改为
+- **改动**：`client.js` 2155 → **2481 行**。行内代码 `color-mix` 改为
   `var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))` ×
   `var(--dsh-vib-inline-code-opacity, 45%)`，两个 `<body>` 属性由 `applyCodeInline()` 维护。
   新增 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`、`codeAutoMode()`、
@@ -42,8 +42,11 @@
   `setCodeAuto / setCodeOpacity / setCodeColor / resetCodeChip`，`getState()` 增 5 个字段，`resetAll()` 一并重置。
   设置页末尾新增默认收起的「高级」抽屉（原生 `<details>`，内联样式，只复用宿主 `dshDesktopSettings*` 类）：
   自动开关 / 0–100 滑杆 / 颜色选择 / 跟随主题 / 恢复默认；强度组加一行自动档位说明；zh / en 各加约 20 个 key。
-- **验收**：`node smoke-test.mjs` **284 ✓ / 0 ✗**（新增段 O）；`bash verify.sh` **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
-  `client.js` md5 **`a6af81e56cd93b5ce387087d99d82616`**（2480 行），与活体软链一致；
+- **同日追加（用户：「这两个也挪进【高级】里」，配图是磨砂度与微调两组）**：把设置页的「磨砂度」「微调」两组
+  整组挪进同一个「高级」抽屉，抽屉内顺序为 磨砂度 → 微调 → 强调块；主页面只剩 外观 / 背景图 / 侧边栏 / 强度 四组；
+  控件、DOM id、行为均不变，仅换父节点；`advancedIntro` 文案同步。
+- **验收**：`node smoke-test.mjs` **287 ✓ / 0 ✗**（段 O + 3 条抽屉归属/顺序断言）；`bash verify.sh` **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
+  `client.js` md5 **`ae1c41e6cf443667f2bb369795719711`**（2481 行），与活体软链一致；
   窗口实际观感待用户 `Cmd+R` 后确认（2026-12-23）。
 - **未改**：其它材质表、门控、第三方插件；无 `backdrop-filter`、无 `peerDependencies`；未 push。
 

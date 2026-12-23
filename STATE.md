@@ -69,7 +69,7 @@ docs/DEVELOPMENT.md §5 的 30 个 `[ ]` 已全部改为 `[x]`。
 浅色 = `neutral-50` #fafafa、深色 = `neutral-800` #292929（strings 自 `/Applications/DSH NEXT.app/.../app.asar`）。
 v1.5.1 的固定 45% 混合不再合适，改成可调。
 
-**改动：** `client.js` 2155 → **2480 行**。CSS 规则 5 的 `color-mix` 改为
+**改动：** `client.js` 2155 → **2481 行**。CSS 规则 5 的 `color-mix` 改为
 `var(--dsh-vib-inline-code-color, var(--dsw-alias-markdown-inline-code, #808080))` ×
 `var(--dsh-vib-inline-code-opacity, 45%)`，两个属性由 `applyCodeInline()` 写在 `<body>` 上（`!enabled` 时两者 remove）。
 新增 `CODE_AUTO_TIERS = { solid: 30, balanced: 45, frost: 60, wallpaper: 70 }`、`codeAutoMode()`
@@ -82,12 +82,15 @@ state 增 `codeAuto / codeOpacity / codeColor`（keys `dsh-vibrancy-skin:code-au
 
 **设置页（A 的入口）：** 强度组末尾加 `codeHintDefault` 提示；页面末尾 `<details className="dshVibrancyAdvanced">`
 （默认收起，内联样式，只复用宿主 `dshDesktopSettings*` 类——NEXT 不注入 `SETTINGS_CSS`）里是 summary「高级」+
-「强调块（行内代码）」组：自动开关（SkinToggle）、0–100 滑杆（自动时置灰，显示有效值）、颜色 `<input type="color">` +
-「跟随主题」按钮 +「恢复默认」。zh / en 各加 ~20 个 key。
+「磨砂度 → 微调 → 强调块（行内代码）」三组（**用户二轮追加：「这两个也挪进【高级】里」——截图里的磨砂度、微调两组从主页面挪入抽屉**，
+各组内容与 DOM id 不变，仅换父节点；抽屉 intro 文案同步）；强调块组含自动开关（SkinToggle）、0–100 滑杆（自动时置灰，显示有效值）、
+颜色 `<input type="color">` + 「跟随主题」按钮 +「恢复默认」。主页面只剩 外观 / 背景图 / 侧边栏 / 强度 四组。
+zh / en 各加 ~20 个 key。
 
-**验收：** `node smoke-test.mjs` → **284 ✓ / 0 ✗**（新增段 O：默认自动档、三档 + 壁纸映射、夹取、持久化、坏值回退、
-启停摘除/恢复、reset/resetAll、抽屉 UI 交互、zh/en 缺 key）；`bash verify.sh` → **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
-`client.js` md5 **`a6af81e56cd93b5ce387087d99d82616`**（2480 行），与活体软链一致。
+**验收：** `node smoke-test.mjs` → **287 ✓ / 0 ✗**（新增段 O：默认自动档、三档 + 壁纸映射、夹取、持久化、坏值回退、
+启停摘除/恢复、reset/resetAll、抽屉 UI 交互、zh/en 缺 key；另 +3：磨砂度/微调在抽屉内、强度/侧边栏不在抽屉内、
+抽屉内组序为 磨砂度 → 微调 → 强调块）；`bash verify.sh` → **82 ✓ / 0 ✗**（§8 期望 1.7.0）；
+`client.js` md5 **`ae1c41e6cf443667f2bb369795719711`**（2481 行），与活体软链一致。
 **窗口观感待用户在运行中的 NEXT `Cmd+R` 后确认。**
 
 **盘上文件：** `client.js` / `smoke-test.mjs` / `verify.sh` / `package.json`，以及 `README.md` / `STATE.md` /

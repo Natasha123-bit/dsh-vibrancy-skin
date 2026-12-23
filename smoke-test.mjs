@@ -1685,6 +1685,37 @@ console.log("O. inline-code emphasis chip (v1.7.0): auto tiers, manual overrides
       (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-code-title",
     );
     check("code UI: the emphasis-chip group sits inside the drawer", !!codeGroup && !!details && walk(details).includes(codeGroup));
+    const frostGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-frost-title",
+    );
+    const fineGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-fine-title",
+    );
+    const strengthGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-strength-title",
+    );
+    const sidebarGroup = nodes.find(
+      (n) => classNameOf(n) === "dshDesktopSettingsGroup" && n.props["aria-labelledby"] === "dsh-vibrancy-sidebar-title",
+    );
+    check(
+      "advanced drawer: frost (磨砂度) and fine-tune (微调) groups moved inside",
+      !!details && !!frostGroup && !!fineGroup && walk(details).includes(frostGroup) && walk(details).includes(fineGroup),
+    );
+    check(
+      "advanced drawer: strength / sidebar stay on the main page (not inside the drawer)",
+      !!details && !!strengthGroup && !!sidebarGroup &&
+        !walk(details).includes(strengthGroup) && !walk(details).includes(sidebarGroup),
+    );
+    const drawerGroups = details
+      ? walk(details).filter((n) => classNameOf(n) === "dshDesktopSettingsGroup")
+      : [];
+    check(
+      "advanced drawer: group order is frost → fine-tune → emphasis chip",
+      drawerGroups.length === 3 &&
+        drawerGroups[0].props["aria-labelledby"] === "dsh-vibrancy-frost-title" &&
+        drawerGroups[1].props["aria-labelledby"] === "dsh-vibrancy-fine-title" &&
+        drawerGroups[2].props["aria-labelledby"] === "dsh-vibrancy-code-title",
+    );
     const codeNodes = codeGroup ? walk(codeGroup) : [];
     const range = codeNodes.find((n) => n.type === "input" && n.props.type === "range");
     check(
